@@ -1,12 +1,6 @@
 name: Lint
 
-on:
-  pull_request:
-    branches:
-      - main
-  push:
-    branches:
-      - main
+on: push
 
 concurrency:
   group: lint-${{ github.ref }}
@@ -14,7 +8,12 @@ concurrency:
 
 jobs:
   matrix:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+    services:
+      pypi_wayback:
+        image: ghcr.io/waleko/pypi-wayback
+        ports:
+          - 8629:8080
     name: Run ${{ matrix.check }}
     strategy:
       matrix:
@@ -46,7 +45,12 @@ jobs:
         run: pre-commit run --hook-stage manual ${{ matrix.check }} --all-files --config .github/pre-commit-config.yaml
 
   lint-json:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+    services:
+      pypi_wayback:
+        image: ghcr.io/waleko/pypi-wayback
+        ports:
+          - 8629:8080
     name: With JQ
     steps:
     - name: 📥 Checkout the repository
@@ -54,3 +58,6 @@ jobs:
 
     - name: 🏃 Run validation
       run: jq -r -e -c . tests/fixtures/*.json
+env:
+  PIP_INDEX_URL: http://localhost:8629/2023-12-30
+  UV_INDEX_URL: http://localhost:8629/2023-12-30
